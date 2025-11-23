@@ -2,6 +2,7 @@
 @using MyApp.Web.Shared
 @using MyApp.Core.Interfaces
 @using MyApp.Core.Entities
+@using MyApp.Web.Utils
 @inject IRepositoryRepository RepositoryService
 @inject ToastService ToastService
 @inject NavigationManager NavigationManager
@@ -137,6 +138,10 @@
             <div class="space-y-4">
                 <input @bind="NewRepository.Name" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-purple-500"
                     placeholder="Repository Name" />
+                @if (ValidationErrors.ContainsKey(nameof(Repository.Name)))
+                {
+                    <div class="text-red-600 text-sm mt-1">@ValidationErrors[nameof(Repository.Name)]</div>
+                }
                 <input @bind="NewRepository.Details" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-purple-500"
                     placeholder="Details" />
                 <div class="flex items-center space-x-2">
@@ -193,6 +198,18 @@
     private string searchTerm = string.Empty;
     private const int PageSize = 10;
     private int CurrentPage = 1;
+
+    private Dictionary<string, string> ValidationErrors = new();
+
+    private List<ValidationRule> RepositoryValidationRules => new()
+    {
+        new ValidationRule
+        {
+            Field = nameof(Repository.Name),
+            ErrorMessage = "Repository Name is required.",
+            Validate = value => !string.IsNullOrWhiteSpace(value?.ToString())
+        }
+    };
 
     private IEnumerable<Repository> FilteredRepositorys =>
         string.IsNullOrWhiteSpace(searchTerm)
@@ -301,6 +318,13 @@
         else if (NewRepository.Id != 0 && !CanUpdate)
         {
             ToastService.ShowError("You don't have permission to update repository");
+            return;
+        }
+
+        ValidationErrors = ValidationHelper.Validate(NewRepository, RepositoryValidationRules);
+        if (ValidationErrors.Count > 0)
+        {
+            StateHasChanged();
             return;
         }
 

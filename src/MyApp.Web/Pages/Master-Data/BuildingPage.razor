@@ -5,6 +5,7 @@
 @inject IFileService FileService
 @inject Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage.ProtectedSessionStorage SessionStorage
 @using System.Security.Claims
+@using MyApp.Web.Utils
 @inject ToastService ToastService
 
 <PageTitle>Building Management</PageTitle>
@@ -153,6 +154,11 @@
                             <label class="block text-gray-700 text-sm font-medium mb-1">Name</label>
                             <InputText class="w-full border border-gray-300 px-4 py-2 rounded-lg focus:border-blue-500" 
                                        @bind-Value="Selected.Name" placeholder="Nama Gedung" />
+
+                             @if (ValidationErrors.ContainsKey(nameof(Building.Name)))
+                                {
+                                    <div class="text-red-600 text-sm mt-1">@ValidationErrors[nameof(Building.Name)]</div>
+                                }
                         </div>
                         
                         <div>
@@ -319,6 +325,18 @@
     // Computed Properties untuk Pagination
     private int TotalPages => (int)Math.Ceiling(FilteredBuildings.Count() / (double)PageSize);
     
+    private Dictionary<string, string> ValidationErrors = new();
+
+    private List<ValidationRule> BuildingValidationRules => new()
+    {
+        new ValidationRule
+        {
+            Field = nameof(Building.Name),
+            ErrorMessage = "Building Name is required.",
+            Validate = value => !string.IsNullOrWhiteSpace(value?.ToString())
+        }
+    };
+    
     private IEnumerable<Building> FilteredBuildings =>
         string.IsNullOrWhiteSpace(searchTerm)
         ? Buildings
@@ -407,6 +425,13 @@
 
     private async Task SaveBuilding()
     {
+        ValidationErrors = ValidationHelper.Validate(Selected, BuildingValidationRules);
+        if (ValidationErrors.Count > 0)
+        {
+            StateHasChanged();
+            return;
+        }
+
         bool isNew = Selected.Id == 0;
         
         if (isNew)

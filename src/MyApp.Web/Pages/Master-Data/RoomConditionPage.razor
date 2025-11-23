@@ -2,6 +2,7 @@
 @using MyApp.Web.Shared
 @using MyApp.Core.Interfaces
 @using MyApp.Core.Entities
+@using MyApp.Web.Utils
 @inject IRoomConditionRepository RoomConditionService
 @inject ToastService ToastService
 @inject NavigationManager NavigationManager
@@ -138,6 +139,10 @@
                 <div class="space-y-4">
                     <input @bind="NewRoomCondition.Name" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-purple-500"
                         placeholder="RoomCondition Name" />
+                    @if (ValidationErrors.ContainsKey(nameof(RoomCondition.Name)))
+                    {
+                        <div class="text-red-600 text-sm mt-1">@ValidationErrors[nameof(RoomCondition.Name)]</div>
+                    }
                     <input @bind="NewRoomCondition.Details"
                         class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-purple-500" placeholder="Details" />
                     <div class="flex items-center space-x-2">
@@ -193,6 +198,19 @@
         private string searchTerm = string.Empty;
         private const int PageSize = 10;
         private int CurrentPage = 1;
+
+        private Dictionary<string, string> ValidationErrors = new();
+
+        private List<ValidationRule> RoomConditionValidationRules => new()
+        {
+            new ValidationRule
+            {
+                Field = nameof(RoomCondition.Name),
+                ErrorMessage = "Room Condition Name is required.",
+                Validate = value => !string.IsNullOrWhiteSpace(value?.ToString())
+            }
+        };
+    
 
         private IEnumerable<RoomCondition> FilteredRoomConditions =>
             string.IsNullOrWhiteSpace(searchTerm)
@@ -303,6 +321,14 @@
                 ToastService.ShowError("You don't have permission to update room conditions");
                 return;
             }
+
+            ValidationErrors = ValidationHelper.Validate(NewRoomCondition, RoomConditionValidationRules);
+            if (ValidationErrors.Count > 0)
+            {
+                StateHasChanged();
+                return;
+            }
+
 
             try
             {

@@ -2,6 +2,7 @@
 @using MyApp.Web.Shared
 @using MyApp.Core.Interfaces
 @using MyApp.Core.Entities
+@using MyApp.Web.Utils
 @inject IRoomStatusRepository RoomStatusService
 @inject ToastService ToastService
 @inject NavigationManager NavigationManager
@@ -140,6 +141,10 @@
             <div class="space-y-4">
                 <input @bind="NewRoomStatus.Name" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-purple-500"
                     placeholder="RoomStatus Name" />
+                @if (ValidationErrors.ContainsKey(nameof(RoomStatus.Name)))
+                {
+                    <div class="text-red-600 text-sm mt-1">@ValidationErrors[nameof(RoomStatus.Name)]</div>
+                }
                 <input @bind="NewRoomStatus.Details" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-purple-500"
                     placeholder="Details" />
                 <div class="flex items-center space-x-2">
@@ -196,6 +201,18 @@
     private string searchTerm = string.Empty;
     private const int PageSize = 10;
     private int CurrentPage = 1;
+
+    private Dictionary<string, string> ValidationErrors = new();
+
+    private List<ValidationRule> RoomStatusValidationRules => new()
+    {
+        new ValidationRule
+        {
+            Field = nameof(RoomStatus.Name),
+            ErrorMessage = "Room Status Name is required.",
+            Validate = value => !string.IsNullOrWhiteSpace(value?.ToString())
+        }
+    };
 
     private IEnumerable<RoomStatus> FilteredRoomStatuss =>
         string.IsNullOrWhiteSpace(searchTerm)
@@ -324,6 +341,13 @@
         else if (NewRoomStatus.Id != 0 && !CanUpdate)
         {
             ToastService.ShowError("You don't have permission to update room status");
+            return;
+        }
+
+        ValidationErrors = ValidationHelper.Validate(NewRoomStatus, RoomStatusValidationRules);
+        if (ValidationErrors.Count > 0)
+        {
+            StateHasChanged();
             return;
         }
 

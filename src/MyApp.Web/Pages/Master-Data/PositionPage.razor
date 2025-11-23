@@ -2,6 +2,7 @@
 @using MyApp.Web.Shared
 @using MyApp.Core.Interfaces
 @using MyApp.Core.Entities
+@using MyApp.Web.Utils
 @inject IPositionRepository PositionService
 @inject ToastService ToastService
 @inject NavigationManager NavigationManager
@@ -134,6 +135,10 @@
             <div class="space-y-4">
                 <input @bind="NewPosition.Name" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-purple-500"
                        placeholder="Position Name" />
+                @if (ValidationErrors.ContainsKey(nameof(Position.Name)))
+                {
+                    <div class="text-red-600 text-sm mt-1">@ValidationErrors[nameof(Position.Name)]</div>
+                }
                 <input @bind="NewPosition.Department" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-purple-500"
                        placeholder="Department" />
                 <input @bind="NewPosition.Level" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-purple-500"
@@ -190,6 +195,18 @@
     private string searchTerm = string.Empty;
     private const int PageSize = 10;
     private int CurrentPage = 1;
+
+    private Dictionary<string, string> ValidationErrors = new();
+
+    private List<ValidationRule> PositionValidationRules => new()
+    {
+        new ValidationRule
+        {
+            Field = nameof(Position.Name),
+            ErrorMessage = "Position Name is required.",
+            Validate = value => !string.IsNullOrWhiteSpace(value?.ToString())
+        }
+    };
 
     private IEnumerable<Position> FilteredPositions =>
         string.IsNullOrWhiteSpace(searchTerm)
@@ -307,6 +324,13 @@
         else if (NewPosition.Id != 0 && !CanUpdate)
         {
             ToastService.ShowError("You don't have permission to update positions");
+            return;
+        }
+
+        ValidationErrors = ValidationHelper.Validate(NewPosition, PositionValidationRules);
+        if (ValidationErrors.Count > 0)
+        {
+            StateHasChanged();
             return;
         }
 
